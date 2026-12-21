@@ -1,0 +1,81 @@
+# The extension modules are built with pybind11. Its headers are found through setup.py, which adds the include
+# directory of the installed pybind11 (conda-forge or PyPI). In the molsim conda environment (env.yml) build with
+# 'pip install --no-build-isolation .', which uses the packages of the environment instead of downloading them.
+[build-system]
+requires = ["setuptools>=70", "wheel", "pybind11>=2.10"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molsim"
+version = "1.1.0"
+description = "Molecular simulation exercises"
+readme = "README.md"
+authors = [
+    { name = "Van 't Hoff Institute for Molecular Sciences, University of Amsterdam", email = "d.dubbeldam@uva.nl" },
+]
+requires-python = ">=3.10"
+# pybind11 is only needed to build the extension modules (see build-system)
+dependencies = ["numpy", "matplotlib", "scipy", "numba", "tqdm"]
+
+[project.optional-dependencies]
+# Used by molsim.tps (day 6), where they are imported when needed. They are part of the conda environment (env.yml)
+# and are not hard dependencies, so that 'pip install .' never tries to download them.
+tps = ["openmm", "pandas", "pyiraspa"]
+
+[tool.setuptools]
+# the C++ sources (MANIFEST.in, for the source distribution) are not copied into the installed package
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["molsim*"]
+# only directories with an __init__.py are packages (not the directories with the C++ sources)
+namespaces = false
+
+[[tool.setuptools.ext-modules]]
+name = "molsim._molsim"
+sources = [
+    "molsim/pybindings.cpp",
+    "molsim/hardDisks/hardDisks.cpp",
+    "molsim/molecularDynamics/md.cpp",
+    "molsim/molecularDynamics/sample.cpp",
+    "molsim/molecularDynamics/thermostats.cpp",
+    "molsim/monteCarlo/mc.cpp",
+    "molsim/monteCarlo/moves.cpp",
+    "molsim/monteCarlo/gibbs.cpp",
+]
+
+include-dirs = [
+    "molsim/hardDisks",
+    "molsim/molecularDynamics",
+    "molsim/monteCarlo",
+    "molsim/utils",
+]
+# The header files: when one of them is newer than the compiled module in build/, the module is rebuilt (without
+# this list a change in a header only is not compiled by 'pip install --no-build-isolation .', which reuses build/)
+depends = [
+    "molsim/hardDisks/hardDisks.h",
+    "molsim/molecularDynamics/md.h",
+    "molsim/molecularDynamics/sample.h",
+    "molsim/molecularDynamics/thermostats.h",
+    "molsim/monteCarlo/crossSystem.h",
+    "molsim/monteCarlo/energyVirial.h",
+    "molsim/monteCarlo/gibbs.h",
+    "molsim/monteCarlo/mc.h",
+    "molsim/utils/double2.h",
+    "molsim/utils/double3.h",
+    "molsim/utils/utils.h",
+    "molsim/utils/writePDB.h",
+]
+
+language = "c++"
+extra-compile-args = ["-std=c++20", "-O3"]
+
+# Grand-canonical Monte Carlo with CBMC/CFCMC (day 8); a separate, self-contained extension module
+[[tool.setuptools.ext-modules]]
+name = "molsim.cfcmc._cfcmc"
+sources = ["molsim/cfcmc/pybindings.cpp", "molsim/cfcmc/cfcmc.cpp"]
+include-dirs = ["molsim/cfcmc"]
+depends = ["molsim/cfcmc/cfcmc.h"]
+language = "c++"
+extra-compile-args = ["-std=c++20", "-O3"]

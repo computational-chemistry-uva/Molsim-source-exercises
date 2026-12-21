@@ -1,0 +1,2 @@
+# C++ sources and headers of the extension modules (the headers are not found automatically for a source distribution)
+recursive-include molsim *.h *.cpp
